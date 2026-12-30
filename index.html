@@ -2,7 +2,21 @@
 layout: home
 ---
 <h1>The RedMonk's index</h1>
-<canvas id="mainChart" height="250"></canvas>
+<style>
+  .chart-wrap {
+    position: relative;
+    height: 600px;
+  }
+
+  @media (max-width: 600px) {
+    .chart-wrap {
+      height: 640px;
+    }
+  }
+</style>
+<div class="chart-wrap">
+  <canvas id="mainChart"></canvas>
+</div>
 <br>
 <h1>Alternatives</h1>
 <figure>
@@ -50,7 +64,6 @@ layout: home
             name: language,
             borderColor: '#E6141C',
             backgroundColor: '#E6141C',
-            hidden: false
           }
           break
         case 'JavaScript':
@@ -58,7 +71,6 @@ layout: home
             name: language,
             borderColor: '#EED919',
             backgroundColor: '#EED919',
-            hidden: false
           }
           break
         case 'Python':
@@ -66,7 +78,6 @@ layout: home
             name: language,
             borderColor: '#3574A5',
             backgroundColor: '#3574A5',
-            hidden: false
           }
           break
         case 'PHP':
@@ -74,7 +85,6 @@ layout: home
             name: language,
             borderColor: '#777BB3',
             backgroundColor: '#777BB3',
-            hidden: false
           }
           break
         case 'C#':
@@ -82,7 +92,6 @@ layout: home
             name: language,
             borderColor: '#1E9E25',
             backgroundColor: '#1E9E25',
-            hidden: false
           }
           break
         case 'C++':
@@ -90,7 +99,6 @@ layout: home
             name: language,
             borderColor: '#6295CD',
             backgroundColor: '#6295CD',
-            hidden: false
           }
           break
         case 'Ruby':
@@ -98,7 +106,6 @@ layout: home
             name: language,
             borderColor: '#AF1503',
             backgroundColor: '#AF1503',
-            hidden: false
           }
           break
         case 'C':
@@ -106,7 +113,6 @@ layout: home
             name: language,
             borderColor: '#A9BACD',
             backgroundColor: '#A9BACD',
-            hidden: false
           }
           break
         case 'Objective-C':
@@ -114,7 +120,6 @@ layout: home
             name: language,
             borderColor: '#C2955E',
             backgroundColor: '#C2955E',
-            hidden: true
           }
           break
         case 'Swift':
@@ -122,7 +127,6 @@ layout: home
             name: language,
             borderColor: '#FF5D2A',
             backgroundColor: '#FF5D2A',
-            hidden: true
           }
           break
         case 'Scala':
@@ -130,7 +134,6 @@ layout: home
             name: language,
             borderColor: '#FF3A24',
             backgroundColor: '#FF3A24',
-            hidden: true
           }
           break
         case 'Shell':
@@ -138,7 +141,6 @@ layout: home
             name: language,
             borderColor: '#444d50',
             backgroundColor: '#444d50',
-            hidden: true
           }
           break
         case 'Go':
@@ -146,7 +148,6 @@ layout: home
             name: language,
             borderColor: '#1DAFD8',
             backgroundColor: '#1DAFD8',
-            hidden: true
           }
           break
         case 'R':
@@ -154,7 +155,6 @@ layout: home
             name: language,
             borderColor: '#3269C6',
             backgroundColor: '#3269C6',
-            hidden: true
           }
           break
         case 'TypeScript':
@@ -162,7 +162,6 @@ layout: home
             name: language,
             borderColor: '#397CC7',
             backgroundColor: '#397CC7',
-            hidden: false
           }
           break
         case 'PowerShell':
@@ -170,7 +169,6 @@ layout: home
             name: language,
             borderColor: '#171D25',
             backgroundColor: '#171D25',
-            hidden: true
           }
           break
         case 'Perl':
@@ -178,7 +176,6 @@ layout: home
             name: language,
             borderColor: '#383A58',
             backgroundColor: '#383A58',
-            hidden: true
           }
           break
         case 'Haskell':
@@ -186,7 +183,6 @@ layout: home
             name: language,
             borderColor: '#63548B',
             backgroundColor: '#63548B',
-            hidden: true
           }
           break
         case 'Lua':
@@ -194,7 +190,6 @@ layout: home
             name: language,
             borderColor: '#080884',
             backgroundColor: '#080884',
-            hidden: true
           }
           break
         case 'Kotlin':
@@ -202,7 +197,6 @@ layout: home
             name: language,
             borderColor: '#6941C1',
             backgroundColor: '#6941C1',
-            hidden: true
           }
           break
         case 'Rust':
@@ -210,7 +204,6 @@ layout: home
             name: language,
             borderColor: '#C43D31',
             backgroundColor: '#C43D31',
-            hidden: true
           }
           break
         case 'Dart':
@@ -218,7 +211,6 @@ layout: home
             name: language,
             borderColor: '#01BEAE',
             backgroundColor: '#01BEAE',
-            hidden: true
           }
           break
         case 'CSS':
@@ -226,7 +218,6 @@ layout: home
             name: language,
             borderColor: '#F7CB63',
             backgroundColor: '#F7CB63',
-            hidden: false
           }
           break
         default:
@@ -234,7 +225,6 @@ layout: home
             name: language,
             borderColor: '#FF6384',
             backgroundColor: '#FFB1C1',
-            hidden: true
           }
           break
       }
@@ -253,7 +243,6 @@ layout: home
       borderWidth: 2,
       borderColor: languageWithColor.borderColor,
       backgroundColor: languageWithColor.backgroundColor,
-      hidden: languageWithColor.hidden
     }
   })
 
@@ -284,30 +273,95 @@ layout: home
 
   fillDatasets(redmonkData, datasets)
 
+  function isNarrow(chart) {
+    return chart.width < 500
+  }
+
+  // Draw points that share a rank in the same report as one dot split into a wedge per series
+  const tiePies = {
+    id: 'tiePies',
+    afterDatasetsDraw(chart) {
+      const { ctx } = chart
+      const pieRadius = isNarrow(chart) ? 4.5 : 6
+      const surface = getComputedStyle(document.body).backgroundColor
+      const groups = {}
+
+      chart.data.datasets.forEach((dataset, datasetIndex) => {
+        if (!chart.isDatasetVisible(datasetIndex)) return
+
+        chart.getDatasetMeta(datasetIndex).data.forEach((point, index) => {
+          if (dataset.data[index] == null) return
+
+          const key = `${index}:${dataset.data[index]}`
+          groups[key] = groups[key] || []
+          groups[key].push({ point, color: dataset.borderColor })
+        })
+      })
+
+      Object.values(groups).filter(group => group.length > 1).forEach(group => {
+        const { x, y } = group[0].point
+        const slice = (2 * Math.PI) / group.length
+
+        group.forEach((member, k) => {
+          ctx.beginPath()
+          ctx.moveTo(x, y)
+          ctx.arc(x, y, pieRadius, -Math.PI / 2 + k * slice, -Math.PI / 2 + (k + 1) * slice)
+          ctx.closePath()
+          ctx.fillStyle = member.color
+          ctx.fill()
+        })
+
+        ctx.beginPath()
+        ctx.arc(x, y, pieRadius, 0, 2 * Math.PI)
+        ctx.strokeStyle = surface
+        ctx.lineWidth = 1.5
+        ctx.stroke()
+      })
+    }
+  }
+
   new Chart(ctx, {
+    plugins: [tiePies],
     type: 'line',
     data: {
       labels,
       datasets
     },
     options: {
-      animations: {
-        tension: {
-          duration: 2000,
-          easing: 'linear',
-          from: 0.35,
-          to: 0.15,
-          loop: true
+      maintainAspectRatio: false,
+      plugins: {
+        legend: {
+          labels: {
+            usePointStyle: true,
+            boxWidth: 8,
+            boxHeight: 6,
+            padding: 12
+          }
         }
       },
       interaction: {
         intersect: false
       },
+      layout: {
+        padding: 8
+      },
+      datasets: {
+        line: {
+          // let markers on the plot edge (rank 1, rank 20, first and last report) overflow instead of being cut in half
+          clip: 8
+        }
+      },
       scales: {
         y: {
-          beginAtZero: true,
-          ticks: {
-            stepSize: 1
+          title: {
+            display: true,
+            text: 'Rank (1 = most popular)'
+          },
+          // half a rank of headroom above rank 1, with the labels still on whole ranks
+          min: 0.5,
+          max: 20,
+          afterBuildTicks: axis => {
+            axis.ticks = Array.from({ length: 20 }, (_, i) => ({ value: i + 1 }))
           },
           grid: {
             display: false
@@ -316,9 +370,13 @@ layout: home
         }
       },
       elements: {
+        line: {
+          tension: 0
+        },
         point: {
-          pointStyle: false,
-          radius: 2
+          pointStyle: 'circle',
+          radius: context => isNarrow(context.chart) ? 2 : 3,
+          hoverRadius: context => isNarrow(context.chart) ? 4 : 5
         }
       },
     }
